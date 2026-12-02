@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Naismith Ultra Race Time Estimator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #eab308;    /* Novablast yellow */
+      --accent-2: #84cc16;  /* Novablast lime */
+      --fatigue: #f97316;   /* Fatigue orange */
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding-bottom: 36px;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .section-header .section-label {
+      margin-bottom: 0;
+    }
+
+    /* Preset Pills */
+    .presets {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .presets::-webkit-scrollbar { display: none; }
+
+    .preset-btn {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:active, .preset-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Mode Selector */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mode-btn {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 6px;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn strong {
+      display: block;
+      font-size: 0.82rem;
+    }
+
+    .mode-btn span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .mode-btn.active {
+      background: rgba(234, 179, 8, 0.15);
+      border-color: var(--accent);
+    }
+
+    .mode-btn.active strong {
+      color: var(--accent);
+    }
+
+    .mode-btn.fatigue-active {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: var(--fatigue);
+    }
+
+    .mode-btn.fatigue-active strong {
+      color: var(--fatigue);
+    }
+
+    /* Toggle Switch */
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .toggle-wrap input {
+      accent-color: var(--fatigue);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .fatigue-status-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--card-alt);
+      color: var(--muted);
+      display: inline-block;
+      margin-top: 10px;
+    }
+
+    .fatigue-status-badge.active {
+      background: rgba(249, 115, 22, 0.18);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.4);
+    }
+
+    /* Inputs */
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .input-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+    }
+
+    .pace-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pace-inputs input {
+      text-align: center;
+      padding: 10px 6px;
+    }
+
+    .pace-sep {
+      font-weight: bold;
+      color: var(--muted);
+    }
+
+    /* Results Hero */
+    .result-card {
+      background: linear-gradient(135deg, #1e293b 0%, #172033 100%);
+      border: 1px solid var(--accent);
+    }
+
+    .hero-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .hero-time {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+      margin: 4px 0 12px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fatigue-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--fatigue);
+      background: rgba(249, 115, 22, 0.15);
+      border: 1px solid rgba(249, 115, 22, 0.4);
+      padding: 4px 9px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-box {
+      background: rgba(15, 23, 42, 0.5);
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .metric-box .val {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-box .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Breakdown Bar */
+    .bar-wrap {
+      margin-top: 14px;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-flat {
+      background: var(--accent-2);
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .bar-climb {
+      background: var(--accent);
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .bar-fatigue {
+      background: var(--fatigue);
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .bar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⛰️ Naismith Ultra Estimator</h1>
+      <p class="subtitle">Calibrated to your 2026 telemetry + 30M+ fatigue decay</p>
+    </header>
+
+    <!-- Distance Presets -->
+    <div class="card">
+      <span class="section-label">Distance Presets</span>
+      <div class="presets">
+        <button class="preset-btn" onclick="applyPreset(13.1, 150, 'all', this)">Flat Half (13.1 mi)</button>
+        <button class="preset-btn" onclick="applyPreset(18.69, 1929, 'trail', this)">Glendo 30K (18.69 mi)</button>
+        <button class="preset-btn" onclick="applyPreset(30.01, 1469, 'trail', this)">Lean Horse 30M (30.0 mi)</button>
+        <button class="preset-btn active" onclick="applyPreset(50.0, 6500, 'trail', this)">50 Mile Ultra (50.0 mi)</button>
+        <button class="preset-btn" onclick="applyPreset(62.14, 9500, 'trail', this)">100K Mountain (62.1 mi)</button>
+        <button class="preset-btn" onclick="applyPreset(100.0, 14000, 'trail', this)">100 Mile Ultra (100 mi)</button>
+      </div>
+    </div>
+
+    <!-- Calibration Model -->
+    <div class="card">
+      <span class="section-label">Base Calibration Model</span>
+      <div class="mode-grid">
+        <button class="mode-btn active" id="mode-trail" onclick="setMode('trail')">
+          <strong>Trail Ultra</strong>
+          <span>9:44 + 16.4m/1k</span>
+        </button>
+        <button class="mode-btn" id="mode-all" onclick="setMode('all')">
+          <strong>All-Surface</strong>
+          <span>8:52 + 28.0m/1k</span>
+        </button>
+        <button class="mode-btn" id="mode-custom" onclick="setMode('custom')">
+          <strong>Custom</strong>
+          <span>Manual tune</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Course & Formula Inputs -->
+    <div class="card">
+      <span class="section-label">Course &amp; Formula Parameters</span>
+      <div class="input-row">
+        <div class="field">
+          <label for="distance">Distance (miles)</label>
+          <input type="number" id="distance" step="0.01" min="0" value="50.0" oninput="calculate()" />
+        </div>
+        <div class="field">
+          <label for="ascent">Total Ascent (ft)</label>
+          <input type="number" id="ascent" step="10" min="0" value="6500" oninput="calculate()" />
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="field">
+          <label>Flat Base Pace (/mi)</label>
+          <div class="pace-inputs">
+            <input type="number" id="paceMin" min="4" max="30" value="9" oninput="switchToCustom()" />
+            <span class="pace-sep">:</span>
+            <input type="number" id="paceSec" min="0" max="59" value="44" oninput="switchToCustom()" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="climbPenalty">Climb Penalty (min/1k ft)</label>
+          <input type="number" id="climbPenalty" step="0.1" min="0" value="16.4" oninput="switchToCustom()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Late-Race Fatigue Decay -->
+    <div class="card">
+      <div class="section-header">
+        <span class="section-label">Late-Race Fatigue Decay (&gt;30 mi)</span>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="fatigueEnabled" checked onchange="calculate()" />
+          <span>Auto &gt;30m</span>
+        </label>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-btn" id="fat-conservative" onclick="setFatigue('conservative', 1.0)">
+          <strong>Conservative</strong>
+          <span>+1.0% / 10 mi</span>
+        </button>
+        <button class="mode-btn fatigue-active" id="fat-standard" onclick="setFatigue('standard', 2.0)">
+          <strong>Standard</strong>
+          <span>+2.0% / 10 mi</span>
+        </button>
+        <button class="mode-btn" id="fat-heavy" onclick="setFatigue('heavy', 3.5)">
+          <strong>Technical</strong>
+          <span>+3.5% / 10 mi</span>
+        </button>
+      </div>
+
+      <div class="input-row" style="margin-top: 12px;">
+        <div class="field">
+          <label for="fatigueStart">Onset Mile</label>
+          <input type="number" id="fatigueStart" step="1" min="0" value="30" oninput="calculate()" />
+        </div>
+        <div class="field">
+          <label for="fatigueRate">Decay Rate (% per 10 mi)</label>
+          <input type="number" id="fatigueRate" step="0.1" min="0" value="2.0" oninput="switchFatigueCustom()" />
+        </div>
+      </div>
+
+      <div id="fatigueStatus" class="fatigue-status-badge active">
+        Active: ramps to +4.0% pace drift across final 20.0 mi
+      </div>
+    </div>
+
+    <!-- Output Card -->
+    <div class="card result-card">
+      <span class="section-label">Estimated Finish Time</span>
+      <div class="hero-row">
+        <div class="hero-time" id="totalTime">10:15:39</div>
+        <span class="fatigue-pill" id="fatiguePill">+22:23 fatigue</span>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="val" id="avgPace">12:19 /mi</div>
+          <div class="lbl">Effective Pace</div>
+        </div>
+        <div class="metric-box">
+          <div class="val" id="eqDist">63.36 mi</div>
+          <div class="lbl">Effort-Eq. Dist</div>
+        </div>
+        <div class="metric-box">
+          <div class="val" id="gainPerMile">130 ft/mi</div>
+          <div class="lbl">Climb Density</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-track">
+          <div class="bar-flat" id="barFlat" style="width: 79%;"></div>
+          <div class="bar-climb" id="barClimb" style="width: 17%;"></div>
+          <div class="bar-fatigue" id="barFatigue" style="width: 4%;"></div>
+        </div>
+        <div class="bar-legend">
+          <span><i class="dot" style="background: var(--accent-2);"></i>Base: <strong id="flatTimeLbl">8:06:40</strong></span>
+          <span><i class="dot" style="background: var(--accent);"></i>Climb: <strong id="climbTimeLbl">+1:46:36</strong></span>
+          <span id="fatigueLegendWrap"><i class="dot" style="background: var(--fatigue);"></i>Fatigue: <strong id="fatigueTimeLbl">+0:22:23</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODELS = {
+      trail: { min: 9, sec: 44, penalty: 16.4 },
+      all:   { min: 8, sec: 52, penalty: 28.0 }
+    };
+
+    function formatHMS(totalSeconds) {
+      if (!isFinite(totalSeconds) || totalSeconds < 0) return "0:00:00";
+      const rounded = Math.round(totalSeconds);
+      const h = Math.floor(rounded / 3600);
+      const m = Math.floor((rounded % 3600) / 60);
+      const s = rounded % 60;
+      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatMS(totalSeconds) {
+      if (!isFinite(totalSeconds) || totalSeconds <= 0) return "--:--";
+      const rounded = Math.round(totalSeconds);
+      const m = Math.floor(rounded / 60);
+      const s = rounded % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function setMode(mode) {
+      document.querySelectorAll('#mode-trail, #mode-all, #mode-custom').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`mode-${mode}`).classList.add('active');
+
+      if (MODELS[mode]) {
+        document.getElementById('paceMin').value = MODELS[mode].min;
+        document.getElementById('paceSec').value = MODELS[mode].sec;
+        document.getElementById('climbPenalty').value = MODELS[mode].penalty;
+      }
+      calculate();
+    }
+
+    function switchToCustom() {
+      document.querySelectorAll('#mode-trail, #mode-all, #mode-custom').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('mode-custom').classList.add('active');
+      calculate();
+    }
+
+    function setFatigue(tier, rate) {
+      document.querySelectorAll('#fat-conservative, #fat-standard, #fat-heavy').forEach(btn => btn.classList.remove('fatigue-active'));
+      document.getElementById(`fat-${tier}`).classList.add('fatigue-active');
+      document.getElementById('fatigueRate').value = rate.toFixed(1);
+      document.getElementById('fatigueEnabled').checked = true;
+      calculate();
+    }
+
+    function switchFatigueCustom() {
+      document.querySelectorAll('#fat-conservative, #fat-standard, #fat-heavy').forEach(btn => btn.classList.remove('fatigue-active'));
+      calculate();
+    }
+
+    function applyPreset(dist, elev, suggestedMode, btnEl) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      document.getElementById('distance').value = dist;
+      document.getElementById('ascent').value = elev;
+      setMode(suggestedMode);
+    }
+
+    function calculate() {
+      const dist = parseFloat(document.getElementById('distance').value) || 0;
+      const ascent = parseFloat(document.getElementById('ascent').value) || 0;
+      const pMin = parseFloat(document.getElementById('paceMin').value) || 0;
+      const pSec = parseFloat(document.getElementById('paceSec').value) || 0;
+      const penaltyMinPer1k = parseFloat(document.getElementById('climbPenalty').value) || 0;
+
+      const fatigueEnabled = document.getElementById('fatigueEnabled').checked;
+      const onsetMile = parseFloat(document.getElementById('fatigueStart').value) || 30;
+      const ratePctPer10Mi = parseFloat(document.getElementById('fatigueRate').value) || 0;
+
+      const basePaceSecPerMile = (pMin * 60) + pSec;
+      const flatSeconds = dist * basePaceSecPerMile;
+      const climbSeconds = (ascent / 1000) * (penaltyMinPer1k * 60);
+      const unadjustedSeconds = flatSeconds + climbSeconds;
+
+      let fatigueSeconds = 0;
+      const statusEl = document.getElementById('fatigueStatus');
+      const pillEl = document.getElementById('fatiguePill');
+
+      if (fatigueEnabled && dist > onsetMile && ratePctPer10Mi > 0) {
+        const excessMiles = dist - onsetMile;
+        const ratePerMile = (ratePctPer10Mi / 100) / 10;
+        const peakSlowdownPct = ratePerMile * excessMiles * 100;
+        const avgExcessMultiplier = 0.5 * ratePerMile * excessMiles;
+        const excessFraction = excessMiles / dist;
+
+        fatigueSeconds = unadjustedSeconds * excessFraction * avgExcessMultiplier;
+
+        statusEl.className = 'fatigue-status-badge active';
+        statusEl.textContent = `Active: ramps to +${peakSlowdownPct.toFixed(1)}% pace drift across final ${excessMiles.toFixed(1)} mi`;
+
+        pillEl.style.display = 'inline-block';
+        pillEl.textContent = `+${formatMS(fatigueSeconds)} fatigue`;
+      } else {
+        statusEl.className = 'fatigue-status-badge';
+        statusEl.textContent = fatigueEnabled
+          ? `Inactive: triggers automatically above ${onsetMile} miles`
+          : `Disabled: pure Naismith baseline applied`;
+        pillEl.style.display = 'none';
+      }
+
+      const totalSeconds = unadjustedSeconds + fatigueSeconds;
+
+      // Update Hero Time
+      document.getElementById('totalTime').textContent = formatHMS(totalSeconds);
+
+      // Update Secondary Metrics
+      const effectivePaceSec = dist > 0 ? totalSeconds / dist : 0;
+      document.getElementById('avgPace').textContent = `${formatMS(effectivePaceSec)} /mi`;
+
+      const eqMiles = basePaceSecPerMile > 0 ? totalSeconds / basePaceSecPerMile : 0;
+      document.getElementById('eqDist').textContent = `${eqMiles.toFixed(2)} mi`;
+
+      const gainDensity = dist > 0 ? Math.round(ascent / dist) : 0;
+      document.getElementById('gainPerMile').textContent = `${gainDensity} ft/mi`;
+
+      // Update 3-Part Breakdown Bar
+      const flatPct = totalSeconds > 0 ? (flatSeconds / totalSeconds) * 100 : 100;
+      const climbPct = totalSeconds > 0 ? (climbSeconds / totalSeconds) * 100 : 0;
+      const fatiguePct = Math.max(0, 100 - flatPct - climbPct);
+
+      document.getElementById('barFlat').style.width = `${flatPct.toFixed(1)}%`;
+      document.getElementById('barClimb').style.width = `${climbPct.toFixed(1)}%`;
+      document.getElementById('barFatigue').style.width = `${fatiguePct.toFixed(1)}%`;
+
+      document.getElementById('flatTimeLbl').textContent = formatHMS(flatSeconds);
+      document.getElementById('climbTimeLbl').textContent = `+${formatHMS(climbSeconds)}`;
+      document.getElementById('fatigueTimeLbl').textContent = `+${formatHMS(fatigueSeconds)}`;
+    }
+
+    // Initialize on load
+    calculate();
+  </script>
+</body>
+</html>
